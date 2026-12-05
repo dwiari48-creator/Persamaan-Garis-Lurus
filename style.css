@@ -1,0 +1,287 @@
+/* ==========================================================================
+   ATC Radar Math — Custom Tactical Radar Styles (Kampanye 6 Sektor)
+   ========================================================================== */
+
+:root {
+  --radar-bg: #040b11;
+  --radar-panel: #081520;
+  --radar-green: #00ff88;
+  --radar-cyan: #00e5ff;
+  --radar-amber: #fbbf24;
+  --radar-danger: #ff4d5a;
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 18% 15%, rgba(0, 229, 255, 0.06), transparent 40%),
+    radial-gradient(circle at 82% 85%, rgba(0, 255, 136, 0.05), transparent 45%);
+}
+
+/* Radar Frame Glow */
+.radar-frame {
+  box-shadow:
+    0 0 0 1px rgba(0, 255, 136, 0.08),
+    0 20px 50px -15px rgba(0, 0, 0, 0.75);
+}
+
+/* Subtle CRT Scanline Overlay over Canvas */
+.crt-scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 255, 136, 0.02) 0px,
+    rgba(0, 255, 136, 0.02) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  opacity: 0.55;
+}
+
+/* Small Ping Dot on Header Icon */
+.radar-ping-dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: var(--radar-green);
+  top: 6px;
+  right: 6px;
+  box-shadow: 0 0 8px var(--radar-green);
+  animation: radarPulse 2s infinite ease-in-out;
+}
+
+@keyframes radarPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+
+/* Mission Map Sector Cards */
+.sector-card {
+  position: relative;
+  border-radius: 1rem;
+  background: linear-gradient(160deg, rgba(12, 30, 44, 0.92), rgba(7, 19, 29, 0.96));
+  border: 1px solid #133a4a;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.9rem;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.sector-card.unlocked:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 229, 255, 0.65);
+  box-shadow: 0 14px 30px -12px rgba(0, 229, 255, 0.22);
+}
+
+.sector-card.completed {
+  border-color: rgba(0, 255, 136, 0.45);
+}
+
+.sector-card.boss-card.unlocked {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: linear-gradient(160deg, rgba(28, 25, 16, 0.88), rgba(8, 21, 32, 0.96));
+}
+
+.sector-card.locked {
+  opacity: 0.55;
+  filter: saturate(0.45);
+}
+
+/* HUD Chips */
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem 0.65rem;
+  border-radius: 0.6rem;
+  background-color: rgba(12, 30, 44, 0.85);
+  border: 1px solid #133a4a;
+}
+
+.hud-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  color: #7ea1b4;
+  font-weight: 600;
+}
+
+.hud-value {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+/* Level Selector Tabs */
+.level-tab {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.45rem;
+  color: #8ba8b8;
+  transition: all 0.18s ease;
+  cursor: pointer;
+}
+
+.level-tab:hover {
+  color: #ffffff;
+  background-color: rgba(0, 229, 255, 0.12);
+}
+
+.level-tab.active {
+  background-color: rgba(0, 255, 136, 0.18);
+  color: var(--radar-green);
+  border: 1px solid rgba(0, 255, 136, 0.45);
+  box-shadow: 0 0 12px rgba(0, 255, 136, 0.18);
+}
+
+.level-tab.completed:not(.active) {
+  color: var(--radar-cyan);
+}
+
+/* Quick Chips for Gradient Input (Sectors 2 & 5) */
+.quick-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.5rem;
+  background-color: #061018;
+  border: 1px solid #1a4659;
+  color: #cbd5e1;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.quick-chip:hover {
+  border-color: var(--radar-cyan);
+  color: var(--radar-cyan);
+  background-color: rgba(0, 229, 255, 0.12);
+}
+
+/* Stepper Buttons (- / +) */
+.stepper-btn {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  background-color: #061018;
+  border: 1px solid #1a4659;
+  color: #cbd5e1;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.stepper-btn:hover:not(:disabled) {
+  border-color: var(--radar-cyan);
+  color: var(--radar-cyan);
+  background-color: rgba(0, 229, 255, 0.1);
+}
+
+.stepper-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Custom Range Sliders */
+.radar-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #0d2535;
+  border: 1px solid #174154;
+  outline: none;
+  cursor: pointer;
+}
+
+.radar-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--radar-cyan);
+  border: 2px solid #041017;
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.65);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.radar-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.radar-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--radar-cyan);
+  border: 2px solid #041017;
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.65);
+  cursor: pointer;
+}
+
+.radar-slider-green::-webkit-slider-thumb {
+  background: var(--radar-green);
+  box-shadow: 0 0 10px rgba(0, 255, 136, 0.65);
+}
+
+.radar-slider-green::-moz-range-thumb {
+  background: var(--radar-green);
+  box-shadow: 0 0 10px rgba(0, 255, 136, 0.65);
+}
+
+.radar-slider:disabled,
+input[type="number"]:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* Locked Control Group Styling */
+.control-locked {
+  border-color: rgba(251, 191, 36, 0.25) !important;
+  background-color: rgba(8, 21, 32, 0.45) !important;
+}
+
+/* KaTeX Sizing Override */
+#equation-katex .katex,
+#grad-katex-preview .katex {
+  font-size: 1.5em;
+  color: #ffffff;
+}
+
+#briefing-eq-katex .katex {
+  font-size: 1.25em;
+  color: #00e5ff;
+}
+
+#formula-hint-katex .katex {
+  font-size: 1.25em;
+  color: #ffffff;
+}
+
+#hint-equation-katex .katex {
+  font-size: 1.2em;
+  color: #ffffff;
+}
+
+/* Life Heart Icons */
+.life-icon {
+  transition: all 0.25s ease;
+}
+
+.life-icon.lost {
+  opacity: 0.22;
+  filter: grayscale(1);
+  transform: scale(0.85);
+}

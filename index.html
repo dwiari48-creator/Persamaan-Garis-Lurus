@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATC Radar Math — Kampanye 6 Sektor (Persamaan Garis Lurus)</title>
+
+  <!-- Google Fonts: JetBrains Mono & Space Grotesk -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            radar: {
+              bg: '#040b11',
+              panel: '#081520',
+              surface: '#0c1e2c',
+              border: '#133a4a',
+              green: '#00ff88',
+              cyan: '#00e5ff',
+              amber: '#fbbf24',
+              danger: '#ff4d5a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- KaTeX via CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+  <!-- Custom ATC Radar Styles -->
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-radar-bg text-slate-100 font-sans min-h-screen flex flex-col selection:bg-radar-green/30 selection:text-radar-green">
+
+  <!-- =======================================================================
+       SCREEN 1: PETA MISI (6 SEKTOR) - MENU UTAMA
+       ======================================================================= -->
+  <div id="mission-map-screen" class="flex-1 flex flex-col">
+    <!-- Top Banner -->
+    <header class="border-b border-radar-border/80 bg-radar-panel/90 backdrop-blur-md sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-radar-green/10 border border-radar-green/50 flex items-center justify-center relative overflow-hidden shrink-0">
+            <svg class="w-6 h-6 text-radar-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="9" class="opacity-40" />
+              <circle cx="12" cy="12" r="5" class="opacity-60" />
+              <path d="M12 12L18.5 5.5" stroke-linecap="round" />
+              <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+            </svg>
+            <span class="radar-ping-dot"></span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold tracking-wide text-white leading-tight">
+                ATC RADAR <span class="text-radar-green">MATH</span>
+              </h1>
+              <span class="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded bg-radar-cyan/10 text-radar-cyan border border-radar-cyan/30">
+                Kampanye 6 Sektor
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">Persamaan Garis Lurus • Kelas 8 SMP (ATP 1 – ATP 6)</p>
+          </div>
+        </div>
+
+        <!-- Teacher Mode Toggle & Reset -->
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <label class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-radar-surface border border-radar-border cursor-pointer select-none hover:border-radar-amber/60 transition">
+            <input id="toggle-teacher-mode" type="checkbox" class="sr-only peer" />
+            <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:bg-radar-amber/80 relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+            <span class="text-xs font-mono font-semibold text-slate-200">Mode Guru / Buka Semua Sektor</span>
+          </label>
+
+          <button id="btn-reset-progress" type="button" class="px-3 py-1.5 rounded-lg bg-radar-surface hover:bg-rose-950/60 border border-radar-border hover:border-radar-danger/60 text-xs font-mono text-slate-300 hover:text-rose-200 transition cursor-pointer">
+            Reset Progres
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Mission Select Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+      <!-- Commander Status Strip -->
+      <section class="rounded-2xl bg-radar-panel border border-radar-border p-4 sm:p-5 shadow-xl grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+        <div class="md:col-span-6">
+          <span class="text-[11px] font-mono uppercase tracking-widest text-radar-cyan">STATUS PERSONEL MENARA</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-white mt-0.5 flex items-center gap-2.5 flex-wrap">
+            <span id="map-rank-title" class="text-radar-green">Kadet Menara</span>
+            <span id="map-rank-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-radar-green/15 text-radar-green border border-radar-green/40">CADET</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Selesaikan setiap sektor secara berurutan untuk menaikkan pangkat ATC dan menguasai seluruh materi Persamaan Garis Lurus.
+          </p>
+        </div>
+
+        <div class="md:col-span-6 grid grid-cols-3 gap-2.5 font-mono">
+          <div class="rounded-xl bg-radar-bg/80 border border-radar-border p-3 text-center">
+            <div class="text-[10px] text-slate-400 uppercase">Sektor Selesai</div>
+            <div id="map-completed-count" class="text-lg sm:text-xl font-bold text-radar-cyan mt-0.5">0 / 6</div>
+          </div>
+          <div class="rounded-xl bg-radar-bg/80 border border-radar-border p-3 text-center">
+            <div class="text-[10px] text-slate-400 uppercase">Total Skor Terbaik</div>
+            <div id="map-total-score" class="text-lg sm:text-xl font-bold text-radar-green mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-radar-bg/80 border border-radar-border p-3 text-center">
+            <div class="text-[10px] text-slate-400 uppercase">Status Akses</div>
+            <div id="map-access-mode" class="text-sm sm:text-base font-bold text-radar-amber mt-1">Berurutan</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 Sectors Grid -->
+      <section>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-mono uppercase tracking-widest text-slate-300">Peta Misi (Pilih Sektor Radar)</h3>
+          <span class="text-xs font-mono text-slate-500">Progres tersimpan otomatis di browser</span>
+        </div>
+        <div id="sectors-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Populated dynamically by js/game.js -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =======================================================================
+       SCREEN 2: LAYAR RADAR GAMEPLAY (SEKTOR 1 - 6)
+       ======================================================================= -->
+  <div id="radar-game-screen" class="hidden flex-1 flex-col">
+    <!-- Top ATC Control Bar -->
+    <header class="border-b border-radar-border/80 bg-radar-panel/90 backdrop-blur-md sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <!-- Back to Map & Active Sector Title -->
+        <div class="flex items-center gap-2.5">
+          <button id="btn-back-map" type="button" class="px-2.5 py-1.5 rounded-lg bg-radar-surface hover:bg-radar-border/60 border border-radar-border text-xs font-mono font-semibold text-slate-200 hover:text-radar-cyan transition flex items-center gap-1.5 cursor-pointer">
+            <span>←</span>
+            <span>Peta Misi</span>
+          </button>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="header-sector-code" class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-radar-green/15 text-radar-green border border-radar-green/40">SEKTOR 1</span>
+              <h1 id="header-sector-name" class="text-sm sm:text-base font-bold text-white leading-tight truncate max-w-[200px] sm:max-w-xs">
+                Mengenal Bentuk Umum
+              </h1>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sector 1 Sub-Level Tabs (Shown only in Sector 1) -->
+        <nav id="sector1-level-nav" aria-label="Pilih Level Sektor 1" class="flex items-center gap-1 bg-radar-bg/80 p-1 rounded-lg border border-radar-border">
+          <button data-level-btn="1" class="level-tab active" title="Level 1: Fokus konstanta c">L1</button>
+          <button data-level-btn="2" class="level-tab" title="Level 2: Fokus gradien m">L2</button>
+          <button data-level-btn="3" class="level-tab" title="Level 3: Navigasi Penuh">L3</button>
+          <button data-level-btn="4" class="level-tab" title="Level 4: Rush Hour (90s)">L4</button>
+        </nav>
+
+        <!-- Gamification HUD -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="hud-chip">
+            <span class="hud-label">MISI</span>
+            <span id="hud-mission" class="hud-value text-radar-cyan">1/2</span>
+          </div>
+
+          <div class="hud-chip">
+            <span class="hud-label">SKOR</span>
+            <span id="hud-score" class="hud-value text-radar-green font-mono">0</span>
+          </div>
+
+          <div class="hud-chip" aria-label="Nyawa tersisa">
+            <span class="hud-label">NYAWA</span>
+            <div id="hud-lives" class="flex items-center gap-1" title="3 Nyawa (HP)"></div>
+          </div>
+
+          <div id="hud-timer-box" class="hud-chip hidden border-radar-amber/60 bg-radar-amber/10">
+            <span class="hud-label text-radar-amber">WAKTU</span>
+            <span id="hud-timer" class="hud-value text-radar-amber font-mono">90s</span>
+          </div>
+
+          <!-- Hint Rumus Button (All Sectors) -->
+          <button id="btn-open-formula-hint" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-radar-cyan/15 hover:bg-radar-cyan/25 text-radar-cyan border border-radar-cyan/50 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2z" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Hint Rumus</span>
+          </button>
+
+          <!-- Simulasi Visual Button (Sector 1) -->
+          <button id="btn-open-hint" type="button" class="px-2.5 py-1.5 rounded-lg bg-radar-green/15 hover:bg-radar-green/25 text-radar-green border border-radar-green/50 text-xs font-semibold transition cursor-pointer">
+            Simulasi Visual
+          </button>
+
+          <!-- Sound Toggle -->
+          <button id="btn-sound" type="button" class="p-2 rounded-lg bg-radar-surface hover:bg-radar-border/50 border border-radar-border text-slate-300 transition cursor-pointer" title="Suara Radar (Aktif/Nonaktif)" aria-label="Toggle suara">
+            <svg id="icon-sound-on" class="w-4 h-4 text-radar-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" stroke-linecap="round" />
+            </svg>
+            <svg id="icon-sound-off" class="w-4 h-4 text-slate-500 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="23" y1="9" x2="17" y2="15" />
+              <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Radar Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- Left: Radar Cartesian Canvas -->
+      <section class="lg:col-span-7 flex flex-col gap-3">
+        <div class="radar-frame rounded-2xl bg-radar-panel border border-radar-border p-3 sm:p-4 shadow-2xl relative">
+          <!-- Radar Top Telemetry Strip -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 text-xs font-mono">
+            <div class="flex items-center gap-2">
+              <span class="inline-block w-2 h-2 rounded-full bg-radar-green animate-pulse"></span>
+              <span class="text-radar-green font-semibold tracking-wider">SECTOR KARTESIUS [-10, 10]</span>
+            </div>
+            <div class="flex items-center gap-3 text-slate-400">
+              <span>Kursor: <strong id="cursor-coords" class="text-radar-cyan">(0, 0)</strong></span>
+              <span class="hidden sm:inline">|</span>
+              <span id="mission-badge" class="text-radar-amber font-semibold">TARGET: (0, 0)</span>
+            </div>
+          </div>
+
+          <!-- Square Responsive Canvas Container -->
+          <div class="relative w-full aspect-square max-h-[560px] mx-auto rounded-xl overflow-hidden border border-radar-green/30 bg-[#02080d] shadow-inner">
+            <canvas id="radar-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+            <div class="crt-scanlines pointer-events-none"></div>
+
+            <!-- Floating Feedback Toast on Canvas -->
+            <div id="canvas-status-pill" class="hidden absolute bottom-3 left-3 right-3 sm:left-auto sm:right-3 sm:max-w-sm px-3.5 py-2.5 rounded-xl border backdrop-blur-md text-xs sm:text-sm font-medium shadow-lg transition-all"></div>
+          </div>
+
+          <!-- Dynamic Legend Strip -->
+          <div id="radar-legend" class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-300 font-mono">
+            <div class="flex flex-wrap items-center gap-3 sm:gap-4" id="legend-items">
+              <!-- Populated by JS per sector -->
+            </div>
+            <span class="text-slate-500">Grid: 1 satuan</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: ATC Mission Briefing & Controls -->
+      <section class="lg:col-span-5 flex flex-col gap-3.5">
+
+        <!-- Mission Briefing Card -->
+        <div class="rounded-2xl bg-radar-panel border border-radar-border p-4 shadow-xl">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div>
+              <span id="briefing-tag" class="text-[11px] font-mono uppercase tracking-widest text-radar-cyan">MISI AKTIF</span>
+              <h2 id="briefing-title" class="text-base sm:text-lg font-bold text-white mt-0.5">Judul Misi</h2>
+            </div>
+            <button id="btn-reset-mission" type="button" class="text-xs font-mono px-2.5 py-1 rounded border border-radar-border hover:border-radar-cyan text-slate-300 hover:text-radar-cyan transition cursor-pointer shrink-0">
+              Reset
+            </button>
+          </div>
+          <p id="briefing-desc" class="text-sm text-slate-300 leading-relaxed"></p>
+
+          <!-- Dynamic Telemetry Boxes (2 columns, tailored per sector) -->
+          <div class="mt-3 grid grid-cols-2 gap-2 text-xs font-mono">
+            <div class="bg-radar-bg/80 border border-radar-border/80 rounded-lg p-2.5">
+              <div id="info-box-1-label" class="text-slate-400 text-[10px] uppercase">INFO 1</div>
+              <div id="info-box-1-val" class="text-radar-cyan font-bold text-sm mt-0.5 break-words">-</div>
+            </div>
+            <div class="bg-radar-bg/80 border border-radar-border/80 rounded-lg p-2.5">
+              <div id="info-box-2-label" class="text-slate-400 text-[10px] uppercase">INFO 2</div>
+              <div id="info-box-2-val" class="text-radar-amber font-bold text-sm mt-0.5 break-words">-</div>
+            </div>
+          </div>
+
+          <!-- Optional KaTeX Formula Card for Sectors 2, 5, 6 (Shows target/Line A equation cleanly) -->
+          <div id="briefing-equation-card" class="hidden mt-3 rounded-xl bg-[#03090f] border border-radar-cyan/35 px-3 py-2.5 text-center">
+            <div id="briefing-eq-label" class="text-[10px] font-mono uppercase tracking-widest text-radar-cyan/80 mb-1">DATA PERSAMAAN</div>
+            <div id="briefing-eq-katex" class="text-lg sm:text-xl text-white py-0.5"></div>
+          </div>
+        </div>
+
+        <!-- CONTROL MODE A: Equation Panel y = mx + c (Sectors 1, 3, 4, 6) -->
+        <div id="panel-equation-mode" class="rounded-2xl bg-radar-panel border border-radar-border p-4 sm:p-5 shadow-xl flex flex-col gap-4">
+          <!-- Preview Hidden Banner (Sector 3) -->
+          <div id="preview-hidden-banner" class="hidden rounded-lg bg-amber-500/10 border border-amber-500/40 px-3 py-2 text-xs font-mono text-amber-200 flex items-center gap-2">
+            <span>⚠️</span>
+            <span>Pratinjau garis disembunyikan sebelum lepas landas. Hitung m &amp; c terlebih dahulu!</span>
+          </div>
+
+          <!-- Dynamic Equation Display (KaTeX) -->
+          <div class="rounded-xl bg-[#03090f] border border-radar-green/40 p-3.5 text-center relative overflow-hidden">
+            <div class="text-[10px] font-mono uppercase tracking-widest text-radar-green/80 mb-1">
+              Persamaan Jalur Terbang Aktif
+            </div>
+            <div id="equation-katex" class="text-2xl sm:text-3xl text-white py-1 min-h-[44px] flex items-center justify-center">
+              y = x
+            </div>
+            <div id="equation-subnote" class="text-xs font-mono text-slate-400 mt-1">
+              Gradien m = 1 | Konstanta c = 0
+            </div>
+          </div>
+
+          <!-- Control 1: Gradien (m) -->
+          <div id="control-group-m" class="rounded-xl bg-radar-surface/60 border border-radar-border p-3.5 transition">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <label for="input-m" class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+                <span class="w-6 h-6 rounded bg-radar-cyan/15 text-radar-cyan font-mono text-xs flex items-center justify-center border border-radar-cyan/30">m</span>
+                <span>Gradien (Kemiringan)</span>
+              </label>
+              <span id="lock-badge-m" class="hidden text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/40">
+                Terkunci
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <button type="button" id="btn-m-dec" class="stepper-btn" aria-label="Kurangi m">-</button>
+              <input id="slider-m" type="range" min="-5" max="5" step="0.5" value="1" class="radar-slider flex-1" />
+              <button type="button" id="btn-m-inc" class="stepper-btn" aria-label="Tambah m">+</button>
+              <input id="input-m" type="number" min="-5" max="5" step="0.5" value="1" class="w-16 sm:w-20 px-2 py-1.5 rounded-lg bg-radar-bg border border-radar-border text-center font-mono font-bold text-radar-cyan focus:outline-none focus:border-radar-cyan" />
+            </div>
+            <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1.5 px-1">
+              <span>-5 (Turun curam)</span>
+              <span>0 (Datar)</span>
+              <span>+5 (Naik curam)</span>
+            </div>
+          </div>
+
+          <!-- Control 2: Konstanta (c) -->
+          <div id="control-group-c" class="rounded-xl bg-radar-surface/60 border border-radar-border p-3.5 transition">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <label for="input-c" class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+                <span class="w-6 h-6 rounded bg-radar-green/15 text-radar-green font-mono text-xs flex items-center justify-center border border-radar-green/30">c</span>
+                <span>Konstanta (Titik Potong Y)</span>
+              </label>
+              <span id="lock-badge-c" class="hidden text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/40">
+                Terkunci
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <button type="button" id="btn-c-dec" class="stepper-btn" aria-label="Kurangi c">-</button>
+              <input id="slider-c" type="range" min="-10" max="10" step="1" value="0" class="radar-slider radar-slider-green flex-1" />
+              <button type="button" id="btn-c-inc" class="stepper-btn" aria-label="Tambah c">+</button>
+              <input id="input-c" type="number" min="-10" max="10" step="1" value="0" class="w-16 sm:w-20 px-2 py-1.5 rounded-lg bg-radar-bg border border-radar-border text-center font-mono font-bold text-radar-green focus:outline-none focus:border-radar-green" />
+            </div>
+            <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1.5 px-1">
+              <span>-10 (Geser bawah)</span>
+              <span>0 (Pusat O)</span>
+              <span>+10 (Geser atas)</span>
+            </div>
+          </div>
+
+          <!-- Launch Button -->
+          <button id="btn-fly" type="button" class="w-full py-3.5 px-5 rounded-xl bg-radar-green hover:bg-[#2aff9d] active:scale-[0.99] text-[#02120b] font-bold text-base tracking-wide shadow-[0_0_24px_rgba(0,255,136,0.3)] transition flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
+            </svg>
+            <span id="btn-fly-text">TERBANGKAN PESAWAT</span>
+          </button>
+        </div>
+
+        <!-- CONTROL MODE B: Gradient Lock Panel (Sectors 2 & 5) -->
+        <div id="panel-gradient-mode" class="hidden rounded-2xl bg-radar-panel border border-radar-border p-4 sm:p-5 shadow-xl flex-col gap-4">
+          <div class="rounded-xl bg-[#03090f] border border-radar-cyan/40 p-3.5 text-center">
+            <div id="grad-preview-label" class="text-[10px] font-mono uppercase tracking-widest text-radar-cyan/80 mb-1">
+              INPUT GRADIEN TARGET
+            </div>
+            <div id="grad-katex-preview" class="text-2xl sm:text-3xl text-white py-1 min-h-[44px] flex items-center justify-center">
+              m = \; ?
+            </div>
+          </div>
+
+          <div>
+            <label for="input-gradient-text" class="block text-sm font-semibold text-slate-100 mb-2">
+              Masukkan Nilai Gradien (<span class="font-mono text-radar-cyan" id="grad-symbol-label">m</span>)
+            </label>
+            <input
+              id="input-gradient-text"
+              type="text"
+              inputmode="text"
+              autocomplete="off"
+              placeholder="Contoh: 2, -0.5, 1/2, atau -3/2"
+              class="w-full px-4 py-3 rounded-xl bg-radar-bg border border-radar-border focus:border-radar-cyan focus:outline-none font-mono text-lg font-bold text-radar-cyan text-center placeholder:text-slate-600 placeholder:text-sm placeholder:font-normal"
+            />
+            <p class="text-[11px] font-mono text-slate-400 mt-1.5 text-center">
+              Mendukung bilangan bulat, desimal (0.5), atau pecahan (1/2, -3/2)
+            </p>
+          </div>
+
+          <!-- Quick Fraction / Number Chips -->
+          <div>
+            <div class="text-[10px] font-mono uppercase text-slate-400 mb-1.5">Pilihan Cepat:</div>
+            <div class="flex flex-wrap gap-1.5" id="grad-quick-chips">
+              <button type="button" data-grad-chip="-2" class="quick-chip">-2</button>
+              <button type="button" data-grad-chip="-3/2" class="quick-chip">-3/2</button>
+              <button type="button" data-grad-chip="-1" class="quick-chip">-1</button>
+              <button type="button" data-grad-chip="-1/2" class="quick-chip">-1/2</button>
+              <button type="button" data-grad-chip="0" class="quick-chip">0</button>
+              <button type="button" data-grad-chip="1/2" class="quick-chip">1/2</button>
+              <button type="button" data-grad-chip="1" class="quick-chip">1</button>
+              <button type="button" data-grad-chip="3/2" class="quick-chip">3/2</button>
+              <button type="button" data-grad-chip="2" class="quick-chip">2</button>
+            </div>
+          </div>
+
+          <button id="btn-submit-gradient" type="button" class="w-full py-3.5 px-5 rounded-xl bg-radar-cyan hover:bg-[#4cedff] active:scale-[0.99] text-[#021218] font-bold text-base tracking-wide shadow-[0_0_24px_rgba(0,229,255,0.28)] transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+            </svg>
+            <span id="btn-submit-gradient-text">KUNCI SINYAL RADAR</span>
+          </button>
+        </div>
+
+        <!-- Detailed Feedback Box (Shared Across All Sectors) -->
+        <div id="feedback-box" class="hidden rounded-xl border p-3.5 text-sm leading-relaxed"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =======================================================================
+       MODAL: HINT RUMUS (TERSEDIA DI SEMUA 6 SEKTOR)
+       ======================================================================= -->
+  <div id="formula-hint-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6" role="dialog" aria-modal="true">
+    <div class="w-full max-w-xl rounded-2xl bg-radar-panel border border-radar-cyan/50 shadow-[0_0_40px_rgba(0,229,255,0.2)] overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 border-b border-radar-border flex items-center justify-between bg-radar-surface/80">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-widest text-radar-cyan">Panduan Taktis ATC</span>
+          <h3 id="formula-hint-title" class="text-base sm:text-lg font-bold text-white">Hint Rumus</h3>
+        </div>
+        <button id="btn-close-formula-hint" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-radar-border/50 transition cursor-pointer" aria-label="Tutup panduan">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div class="rounded-xl bg-[#03090f] border border-radar-cyan/40 p-4 text-center">
+          <div class="text-[10px] font-mono uppercase tracking-widest text-slate-400 mb-1.5">Rumus Utama</div>
+          <div id="formula-hint-katex" class="text-lg sm:text-xl text-white"></div>
+        </div>
+
+        <ul id="formula-hint-points" class="space-y-2 text-sm text-slate-300 list-disc pl-5 leading-relaxed"></ul>
+
+        <div class="rounded-xl bg-radar-surface/70 border border-radar-border p-3.5">
+          <div class="text-[10px] font-mono uppercase tracking-widest text-radar-green mb-1">Contoh Penerapan</div>
+          <div id="formula-hint-example" class="text-sm sm:text-base text-emerald-200 overflow-x-auto py-1"></div>
+        </div>
+
+        <div id="formula-hint-sim-cta" class="hidden pt-1">
+          <button id="btn-jump-simulator" type="button" class="w-full py-2.5 px-4 rounded-xl bg-radar-green/15 hover:bg-radar-green/25 border border-radar-green/50 text-radar-green font-semibold text-sm transition cursor-pointer">
+            Buka Simulasi Visual Interaktif (m &amp; c) →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       MODAL: SIMULASI VISUAL INTERAKTIF (SEKTOR 1)
+       ======================================================================= -->
+  <div id="hint-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="hint-modal-title">
+    <div class="w-full max-w-3xl rounded-2xl bg-radar-panel border border-radar-cyan/50 shadow-[0_0_40px_rgba(0,229,255,0.2)] overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-4 sm:px-6 py-3.5 border-b border-radar-border flex items-center justify-between bg-radar-surface/80">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-widest text-radar-cyan">Laboratorium Visual Interaktif</span>
+          <h3 id="hint-modal-title" class="text-base sm:text-lg font-bold text-white">Simulasi Hint: Pengaruh m dan c pada Garis Lurus</h3>
+        </div>
+        <button id="btn-close-hint" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-radar-border/50 transition cursor-pointer" aria-label="Tutup modal">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+        <div class="md:col-span-7 flex flex-col gap-2">
+          <div class="aspect-square w-full max-w-[360px] mx-auto rounded-xl border border-radar-cyan/30 bg-[#02080d] overflow-hidden relative">
+            <canvas id="hint-canvas" class="w-full h-full block"></canvas>
+          </div>
+          <div id="hint-equation-katex" class="text-center font-mono text-lg text-white bg-radar-bg border border-radar-border rounded-lg py-2">
+            y = x
+          </div>
+        </div>
+
+        <div class="md:col-span-5 flex flex-col gap-3">
+          <div class="rounded-xl bg-radar-surface/70 border border-radar-border p-3 text-xs sm:text-sm text-slate-300 space-y-2">
+            <p><strong class="text-radar-green">1. Konstanta (c):</strong> Menggeser garis <em>naik atau turun</em> sejajar, memotong sumbu-y di <code class="text-radar-green">(0, c)</code>.</p>
+            <p><strong class="text-radar-cyan">2. Gradien (m):</strong> Memutar <em>kemiringan</em> garis pada titik <code class="text-radar-green">(0, c)</code>.</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-demo-c" type="button" class="py-2 px-3 rounded-lg bg-radar-green/15 hover:bg-radar-green/25 border border-radar-green/50 text-radar-green text-xs font-semibold transition cursor-pointer">
+              ▶ Animasi Geser c
+            </button>
+            <button id="btn-demo-m" type="button" class="py-2 px-3 rounded-lg bg-radar-cyan/15 hover:bg-radar-cyan/25 border border-radar-cyan/50 text-radar-cyan text-xs font-semibold transition cursor-pointer">
+              ▶ Animasi Rotasi m
+            </button>
+          </div>
+
+          <div class="rounded-xl bg-radar-bg/80 border border-radar-border p-3 space-y-3">
+            <div>
+              <div class="flex justify-between text-xs font-mono mb-1">
+                <span class="text-radar-cyan">Uji Gradien (m)</span>
+                <span id="hint-val-m" class="font-bold text-radar-cyan">1</span>
+              </div>
+              <input id="hint-slider-m" type="range" min="-3" max="3" step="0.5" value="1" class="radar-slider w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-mono mb-1">
+                <span class="text-radar-green">Uji Konstanta (c)</span>
+                <span id="hint-val-c" class="font-bold text-radar-green">0</span>
+              </div>
+              <input id="hint-slider-c" type="range" min="-6" max="6" step="1" value="0" class="radar-slider radar-slider-green w-full" />
+            </div>
+          </div>
+
+          <p id="hint-caption" class="text-xs font-mono text-radar-amber min-h-[32px]">
+            Pilih animasi di atas atau geser slider untuk melihat perubahan garis secara langsung.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       MODAL: HASIL LEVEL / SEKTOR / GAME OVER
+       ======================================================================= -->
+  <div id="result-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+    <div class="w-full max-w-md rounded-2xl bg-radar-panel border border-radar-border p-6 shadow-2xl text-center">
+      <div id="result-icon" class="w-14 h-14 mx-auto rounded-full flex items-center justify-center mb-3"></div>
+      <h3 id="result-title" class="text-xl font-bold text-white mb-1">Misi Selesai!</h3>
+      <p id="result-subtitle" class="text-sm text-slate-300 mb-4"></p>
+      <div id="result-stats" class="grid grid-cols-2 gap-2.5 mb-5 text-xs font-mono"></div>
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <button id="btn-result-secondary" type="button" class="flex-1 py-2.5 px-4 rounded-xl border border-radar-border hover:border-slate-400 text-slate-200 font-semibold text-sm transition cursor-pointer">
+          Kembali ke Peta Misi
+        </button>
+        <button id="btn-result-primary" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-radar-green hover:bg-[#2aff9d] text-[#02120b] font-bold text-sm transition cursor-pointer">
+          Lanjut
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular Scripts: Data Sektor -> Game Engine -->
+  <script src="js/sectors.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
